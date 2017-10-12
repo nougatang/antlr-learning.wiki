@@ -188,6 +188,78 @@ e : e '*' e # e
   | INT # Int
   ;
 ```
+![命名冲突](https://github.com/nougatang/antlr-learning/images/QQ截图20171012144101.png)
 
+## 规则上下文对象（rule context object）
+antlr生成方法来关联规则上下文对象和每一个规则引用，对于这些只有单一规则引用的规则，antlr生成了没有参数的方法：
+```
+inc : e '++' ;
+```
+antlr生成了这样的上下文类：
+```
+public static class IncContext extends ParserRuleContext {
+ 	public EContext e() { ... } // return context object associated with e
+ 	...
+}
+```
+antlr通用提供支持超过一个规则引用的上下文对象：
+```
+field : e '.' e ;
+```
+antlr生成了一个带有标志（index）的方法和一个可得到所有索引上下文对象的方法：
+```
+public static class FieldContext extends ParserRuleContext {
+ 	public EContext e(int i) { ... } // get ith e context
+ 	public List<EContext> e() { ... } // return ALL e contexts
+ 	...
+}
+```
+如果我们有另一个规则*s*，它参照*field*，一个嵌入的动作由*field*来执行*e*的规则列表:
+```
+s : field
+ 	{
+ 	List<EContext> x = $field.ctx.e();
+ 	...
+ 	}
+;
+```
+**监听器**或**访问者**可以做同样的事，给FieldContext 对象*f*一个指针，*f.e()*可以返回一个集合（List）。
 
+## 规则元素标签（rule element label）
+
+你可以使用*=*标记规则的元素，这样可以他作为对象成员添加到上下文对象中：
+```
+stat: 'return' value=e ';' # Return
+    | 'break' ';' # Break
+    ;
+```
+这里的*value*是规则*e*的返回值的标签，因为*Return*选项标签，*value*标签变成了 *ReturnContext*类的域对象：
+```
+public static class ReturnContext extends StatContext {
+ 	public EContext value;
+ 	...
+}
+```
+他可以方便的跟踪数字符号，你可以用*+= “list label”*操作，下面规则创可以匹配简单的数组：
+```
+array : '{' el+=INT (',' el+=INT)* '}' ;
+```
+antlr再这个规则上下文类中生成了一个域对象的集合：
+```
+public static class ArrayContext extends ParserRuleContext {
+    public List<Token> el = new ArrayList<Token>();
+    ...
+}
+```
+这个标签集合对规则引用同样有用
+```
+elist : exprs+=e (',' exprs+=e)* ;
+```
+antlr生成了一个集合域来存储这些上下文对象
+```
+public static class ElistContext extends ParserRuleContext {
+    public List<EContext> exprs = new ArrayList<EContext>();
+    ...
+}
+```
 

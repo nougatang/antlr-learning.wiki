@@ -1,4 +1,4 @@
-**大多数都是直接翻译的官方文档[github.com/antlr](https://github.com/antlr/antlr4/blob/master/doc/index.md)**
+**大多数都是直接翻译的官方文档[github.com/antlr](https://github.com/antlr/antlr4/blob/master/doc/index.md)，如若有不达意或重要部分遗漏之处望指出**
 # 词法（grammar lexicon）
 
 ## 标识符（identifiers）
@@ -140,5 +140,54 @@ operator:
 规则同样可以为空。
 
 ## 选择标签（alternative label）
+antlr可以为精确地事件方法提供标签选择规则，我们可以通过在规则的选项的末尾加上*‘# label-name’*来得到更精确的**解析树**（parser-tree）监听事件，**所有的规则选项都必须被标记**
+```
+stat: 'return' e ';'  # Return
+ 	| 'break' ';' # Break
+ 	;
+e : e '*' e # Mul
+  | e '+' e # Add
+  | INT # Int
+  ;
+```
+选项标签不必在一行的末尾，*#*号也后面也不必有空格，antlr为每一个标签都生成了一个规则上下文的类定义，这是一个antlr生成的监听器
+```
+public interface AListener extends ParseTreeListener {
+ 	void enterReturn(AParser.ReturnContext ctx);
+ 	void exitReturn(AParser.ReturnContext ctx);
+ 	void enterBreak(AParser.BreakContext ctx);
+ 	void exitBreak(AParser.BreakContext ctx);
+ 	void enterMult(AParser.MultContext ctx);
+ 	void exitMult(AParser.MultContext ctx);
+ 	void enterAdd(AParser.AddContext ctx);
+ 	void exitAdd(AParser.AddContext ctx);
+ 	void enterInt(AParser.IntContext ctx);
+ 	void exitInt(AParser.IntContext ctx);
+}
+```
+每一个标签选项都关联了进入和退出的方法，这些方法的选项是用来指定选项的。
+
+你可以在多个选项中重用相同的标签表示这个解析树的节点应该触发相同的事件:
+```
+e : e '*' e # BinaryOp
+  | e '+' e # BinaryOp
+  | INT # Int
+  ;
+```
+antlr 会为规则*e*生成下面的代码：
+```
+ 	void enterBinaryOp(AParser.BinaryOpContext ctx);
+ 	void exitBinaryOp(AParser.BinaryOpContext ctx);
+ 	void enterInt(AParser.IntContext ctx);
+ 	void exitInt(AParser.IntContext ctx);
+```
+如果选项的命名和规则的命名冲突了antlr会报错：
+```
+e : e '*' e # e
+  | e '+' e # Stat
+  | INT # Int
+  ;
+```
+
 
 

@@ -262,4 +262,15 @@ public static class ElistContext extends ParserRuleContext {
     ...
 }
 ```
+## 规则元素（rule element）
+规则元素指定解析器在给定时刻应该做的事情，就像编程语言中的语句一样，这个元素可以是**规则**，**符号**（token），**字符串常量**（比如：表达式，ID和‘return’）。这是规则元素完整的表（我们在之后会了解**动作**和**断言**的详细内容）：
 
+语法 | 描述
+---|---
+T（token） | 在当前输入位置匹配符号T
+'literal' | 匹配当前输入位置的字符串
+r（rule） | 在当前输入位置匹配规则r
+r [<<args>>] | 在当前输入位置匹配规则r，并传入参数
+{<<action>>} | 在前面可选元素（alternative element）之后，下一个可选元素之前，执行对应的动作，执行动作的语法是遵循目标语言的语法，**回溯**（backtracking）时不执行此动作
+{<<p>>} | 在解析极端进行语法评估和预测，如果预测失败则会抛出PredicateException。评估所用语法遵循目标语言的语法，当需要符号表（Symbol table）信息，来消除语法中多个可选项的歧义时，此预测功能，就显得极为重要，很有价值了。
+. | 通配符，匹配parser中的单个的符号（token），匹配lexer中的单个字符（character），匹配Tree Parser中单个子树（节点），

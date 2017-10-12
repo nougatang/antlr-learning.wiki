@@ -129,7 +129,7 @@ adding...
 /** Javadoc comment can precede rule */
 retstat : 'return' expr ';' ;
 ```
-规则的选项也可以被*‘|’*分开
+规则的选项也可以被‘|’分开
 ```
 operator:
  	stat: retstat
@@ -140,7 +140,7 @@ operator:
 规则同样可以为空。
 
 ## 选择标签（alternative label）
-antlr可以为精确地事件方法提供标签选择规则，我们可以通过在规则的选项的末尾加上*‘# label-name’*来得到更精确的**解析树**（parser-tree）监听事件，**所有的规则选项都必须被标记**
+antlr可以为精确地事件方法提供标签选择规则，我们可以通过在规则的选项的末尾加上‘# label-name’来得到更精确的**解析树**（parser-tree）监听事件，**所有的规则选项都必须被标记**
 ```
 stat: 'return' e ';'  # Return
  	| 'break' ';' # Break
@@ -150,7 +150,7 @@ e : e '*' e # Mul
   | INT # Int
   ;
 ```
-选项标签不必在一行的末尾，*#*号也后面也不必有空格，antlr为每一个标签都生成了一个规则上下文的类定义，这是一个antlr生成的监听器
+选项标签不必在一行的末尾，‘#’号也后面也不必有空格，antlr为每一个标签都生成了一个规则上下文的类定义，这是一个antlr生成的监听器
 ```
 public interface AListener extends ParseTreeListener {
  	void enterReturn(AParser.ReturnContext ctx);
@@ -223,11 +223,11 @@ s : field
  	}
 ;
 ```
-**监听器**或**访问者**可以做同样的事，给FieldContext 对象*f*一个指针，*f.e()*可以返回一个集合（List）。
+**监听器**或**访问者**可以做同样的事，给FieldContext 对象*f*一个指针，f.e()可以返回一个集合（List）。
 
 ## 规则元素标签（rule element label）
 
-你可以使用*=*标记规则的元素，这样可以他作为对象成员添加到上下文对象中：
+你可以使用‘+’标记规则的元素，这样可以他作为对象成员添加到上下文对象中：
 ```
 stat: 'return' value=e ';' # Return
     | 'break' ';' # Break
@@ -240,7 +240,7 @@ public static class ReturnContext extends StatContext {
  	...
 }
 ```
-他可以方便的跟踪数字符号，你可以用*+= “list label”*操作，下面规则创可以匹配简单的数组：
+他可以方便的跟踪数字符号，你可以用+= “list label”操作，下面规则创可以匹配简单的数组：
 ```
 array : '{' el+=INT (',' el+=INT)* '}' ;
 ```

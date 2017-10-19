@@ -188,7 +188,7 @@ e : e '*' e # e
   | INT # Int
   ;
 ```
-![命名冲突](https://github.com/nougatang/antlr-learning/images/QQ截图20171012144101.png)
+![命名冲突](https://github.com/nougatang/antlr-learning/blob/master/images/QQ%E6%88%AA%E5%9B%BE20171012144101.png)
 
 ## 规则上下文对象（rule context object）
 antlr生成方法来关联规则上下文对象和每一个规则引用，对于这些只有单一规则引用的规则，antlr生成了没有参数的方法：
@@ -267,10 +267,91 @@ public static class ElistContext extends ParserRuleContext {
 
 语法 | 描述
 ---|---
-T（token） | 在当前输入位置匹配符号T
+T | （token）在当前输入位置匹配符号T
 'literal' | 匹配当前输入位置的字符串
-r（rule） | 在当前输入位置匹配规则r
-r [<<args>>] | 在当前输入位置匹配规则r，并传入参数
-{<<action>>} | 在前面可选元素（alternative element）之后，下一个可选元素之前，执行对应的动作，执行动作的语法是遵循目标语言的语法，**回溯**（backtracking）时不执行此动作
-{<<p>>} | 在解析极端进行语法评估和预测，如果预测失败则会抛出PredicateException。评估所用语法遵循目标语言的语法，当需要符号表（Symbol table）信息，来消除语法中多个可选项的歧义时，此预测功能，就显得极为重要，很有价值了。
-. | 通配符，匹配parser中的单个的符号（token），匹配lexer中的单个字符（character），匹配Tree Parser中单个子树（节点），
+r | （rule）在当前输入位置匹配规则r
+r [\<\<args\>\>] | 在当前输入位置匹配规则r，并传入参数
+{\<\<action\>\>} | 在前面可选元素（alternative element）之后，下一个可选元素之前，执行对应的动作，执行动作的语法是遵循目标语言的语法，**回溯**（backtracking）时不执行此动作
+{\<\<p\>\>} | 在解析极端进行语法评估和预测，如果预测失败则会抛出PredicateException。评估所用语法遵循目标语言的语法，当需要符号表（Symbol table）信息，来消除语法中多个可选项的歧义时，此预测功能，就显得极为重要，很有价值了
+. | 通配符，匹配parser中的单个的符号（token），匹配lexer中的单个字符（character），匹配Tree Parser中单个子树（节点）
+
+当你想要匹配除某一项以外的所有东西的时候，可以使用`~`操作符，`~INT`会匹配除INT以外的所有符号，`~(INT|ID)`会匹配INT和ID以外的所有符号
+
+## 子规则（subrule）
+
+一个规则可以包含多个可选被叫做**子规则**的块，一个子规则更像是一个被圆括号包含的没有名字的规则，在圆括号里子规则可以拥有一个或多个选项，子规则不能像规则一样定义本地属性和返回值，这里是四中子规则（x,y和z代表了语法片段）
+
+语法 | 描述
+--- | ---
+![](https://github.com/nougatang/antlr-learning/blob/master/images/xyz.png?raw=true) | (x\|y\|z).匹配子规则中任意一个选项，比如：`returnType : (type\|'void');`
+![](https://github.com/nougatang/antlr-learning/blob/master/images/xyz_opt.png) |  (x\|y\|z)?不匹配子规则中的任何选项，比如：`classDeclaration : 'class' ID (typeParameters)? ('extends' type)? ('implements' typeList)? classBody ;`
+![](https://github.com/nougatang/antlr-learning/blob/master/images/xyz_star.png) | (x\|y\|z)*在子规则中匹配一个选项零次或多次，比如：`annotationName : ID('.' ID)*;`
+![](https://github.com/nougatang/antlr-learning/blob/master/images/xyz_plus.png) | (x\|y\|z)+在子规则中匹配一个选项一次货多次，比如：`annotations : (annotation)+;`
+
+你可以使用后缀修饰符`?,*,+`组成非贪婪**(nongreedy)**匹配。
+
+简单的说，你可以在只有单一选择的子规则中省略圆括号，比如，`annotation+`和`ID+`与`(ID)+`作用一样，对标签同样有用，`ids+=INT+`包含`INT`集合。
+
+## 捕捉异常（catching exception）
+
+当在一个规则中发僧语法错误时，ANTLR可以捕捉异常，报告错误，试图恢复（可能耗费更多的符号），以及从规则返回，所有的规则都是被`try/catch/finally`声明包裹着的：
+```
+void r() throws RecognitionException {
+ 	try {
+ 		rule-body
+ 	}
+ 	catch (RecognitionException re) {
+	 	_errHandler.reportError(this, re);
+	 	_errHandler.recover(this, re);
+ 	}
+ 	finally {
+		exitRule();
+ 	}
+}
+```
+这里有一个完整的异常列表：
+
+异常名 | 描述
+--- | ---
+RecognitionException | ANTLR 中所有异常的父类，他是RuntimeException的子类，这个异常记录了被输入的**识别器（recognize）**（分词器（lexer）或者解析器（parser）），这个规则的调用栈，和发生了什么错误。
+NoViableAltException | 表示在解析器不能决定两个或多个路径在剩下的输入中，这个异常链可以知道错误发生时解析器的多个路径
+LexerNoViableAltException | 这个异常和NoviableAltException一样，只是他是Lexer的
+InputMismatchException | 当前的输入字符不能喝解析器预期的匹配
+FailedPredicateException | 语义断言赋值失败...
+
+## 规则元素定义（rule attribute definition）
+
+一些和规则相关的**动作关联**（action-related）的语法元素应该警惕。规则可以有参数，返回值，和局部变量，这就像编程语言中的函数一样。ANTLR 收集了你在规则上下文对象中定义和存储的所有变量，这些变量通常被叫做**属性**（attributes），这里有通常属性定义可能的语法：
+```
+rulename[args] returns [retvals] locals [localvars]:...;
+```
+属性在`[...]`中被定义，他可以想其他变量一样被定义，这里有一个返回自己的参数的简单规则：
+```
+// Return the argument plus the integer value of the INT token
+add[int x] returns [int result] : '+=' INT {$result = $x + $INT.int;} ;
+```
+参数，局部变量，返回值通常在目标的语言中有一些限制，`[...]`字符串伴随着前缀或后缀类型标记或者无类型标记的集合，他们是用逗号分隔的。他们可以有初始值，比如`[int x=32, float y]`但是别太疯狂因为我们正在手工地解析普通的文本。
+
+adding...
+
+## 规则开始和结束（start rules and eof）
+
+一个开始的规则是最先被解析器约定的规则，他是被语言应用调用的规则程序，比如说，一个解析java代码的语言应用可以为一个叫做`parser`的`JavaParser`对象调用`parser.compilationUnit()`，所有的规则在语法中都可以像一个开始规则一样执行。
+
+一个规则不必解析所有的输入，只需要解析能够解析的输入，比如说：思考下面的规则匹配一个，两个或三个字符
+```
+s : ID
+  | ID '+'
+  | ID '+' INT
+  ;
+```
+在输入`a+3`时，`s`匹配第三个选项；在`a+b`时，他匹配第二个选项而忽略最后面的`b`字符；在`a b`时，他匹配第一个选项而忽略`b`字符，这个解析器不能完全消耗所有的输入因为规则`s`没有明确地制定匹配的结束。
+在另一方面，可以定义整个输入文件应该参照预先定义的特殊符号`EOF`，如果没有，你可能会抓会你的脑袋想为什开始规则对任何输入都没有报错。这里是读取配置文件的一部分语法规则：
+```
+config : element*;//can "match" even with invalid input.
+```
+无效的输入会成为`config`立即返回不匹配任何输入而没有报错的原因，这里是配置的指定
+```
+file : element* EOF;// don't stop early. must match all input
+```
+

@@ -1,5 +1,5 @@
 **大多数都是直接翻译的官方文档[github.com/antlr](https://github.com/antlr/antlr4/blob/master/doc/index.md)，如若有不达意或重要部分遗漏之处望指出**
-[toc]
+
 # 词法（grammar lexicon）
 
 ## 标识符（identifiers）
